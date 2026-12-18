@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "ديني",
+    "slug": "kredi",
+    "scheme": "kredi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "mr.kredi.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "لفتح دفتر الديون ببصمة الوجه",
+        "NSMicrophoneUsageDescription": "لتسجيل الديون بصوتك",
+        "NSCameraUsageDescription": "لتصوير صفحات الدفتر القديم"
+      }
+    },
+    "android": {
+      "package": "mr.kredi.app",
+      "permissions": [
+        "RECORD_AUDIO",
+        "USE_BIOMETRIC",
+        "CAMERA"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0f766e"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "لفتح دفتر الديون ببصمة الوجه"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "لتسجيل الديون بصوتك"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "لتصوير صفحات الدفتر القديم"
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "http://192.168.1.10:4000",
+      "supportsRTL": true,
+      "forcesRTL": true
+    },
+    "icon": "./assets/icon.png",
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

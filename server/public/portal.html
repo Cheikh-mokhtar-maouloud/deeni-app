@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="/icon-192.png">
+<title>دينك</title>
+<style>
+  :root { --green:#0f766e; --bg:#f6f7f5; --card:#fff; --muted:#6b7280; --red:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:#111; }
+  header { background:var(--green); color:#fff; padding:20px 16px 28px; }
+  header .shop { opacity:.85; font-size:14px; }
+  header .name { font-size:22px; font-weight:700; margin-top:4px; }
+  header .brand { font-size:13px; opacity:.75; margin-bottom:6px; letter-spacing:.5px; }
+  .balance { background:var(--card); margin:-18px 16px 12px; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .balance .label { color:var(--muted); font-size:14px; }
+  .balance .value { font-size:30px; font-weight:800; margin-top:4px; }
+  .due { color:var(--muted); font-size:13px; margin-top:6px; }
+  h2 { font-size:15px; color:var(--muted); margin:18px 16px 8px; font-weight:600; }
+  ul { list-style:none; margin:0 16px; padding:0; }
+  li { background:var(--card); border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; justify-content:space-between; gap:12px; }
+  li .desc { font-weight:600; }
+  li .date { color:var(--muted); font-size:12px; margin-top:3px; }
+  li .amt { font-weight:700; white-space:nowrap; text-align:left; }
+  li .after { color:var(--muted); font-size:12px; font-weight:400; }
+  .pay .amt { color:var(--green); }
+  button { font:inherit; }
+  .report { display:block; margin:20px 16px 40px; width:calc(100% - 32px); padding:14px; border-radius:12px; border:2px solid var(--red); background:#fff; color:var(--red); font-weight:700; }
+  dialog { border:none; border-radius:16px; width:min(92vw,420px); }
+  textarea { width:100%; min-height:90px; font:inherit; padding:8px; border-radius:8px; border:1px solid #ddd; }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  .row button { flex:1; padding:10px; border-radius:10px; border:none; }
+  .primary { background:var(--green); color:#fff; }
+  .error { text-align:center; padding:60px 20px; color:var(--muted); }
+
+  /* ---- دينك: animated logo and splash ---- */
+  .mark { position: relative; width: 220px; height: 220px; }
+  .mark img { position: absolute; }
+  .mark .full { inset: 0; width: 100%; height: 100%; }
+  .mark .ink { clip-path: inset(0 22% 0 78%); animation: write 1.4s .4s cubic-bezier(.45,.05,.55,.95) forwards; }
+  .mark .pen { width: 22%; height: 40%; top: 11.35%; left: 73%; animation: pen 1.4s .4s cubic-bezier(.45,.05,.55,.95) forwards; }
+  @keyframes write { to { clip-path: inset(0 22% 0 46.4%); } }
+  @keyframes pen { 25% { left: 65.2%; transform: translateY(1.5%); } 50% { left: 57.5%; transform: translateY(-1%); } 75% { left: 49.7%; transform: translateY(1%); } to { left: 41.9%; transform: none; } }
+  header .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  #splash { position: fixed; inset: 0; background: var(--green); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; transition: opacity .4s, transform .4s; }
+  #splash.hide { opacity: 0; transform: scale(1.06); pointer-events: none; }
+  #splash .word { color: #fff; font-size: 42px; font-weight: 800; margin-top: 4px; animation: rise .5s 1.8s both; }
+  #splash .tag { color: #ccfbf1; font-size: 15px; margin-top: 4px; animation: rise .5s 2s both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+  header .brand { display: flex; align-items: center; gap: 8px; }
+  @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } .mark .ink { clip-path: inset(0 22% 0 46.4%); } .mark .pen { left: 41.9%; } }
+</style>
+</head>
+<body>
+<div id="splash"><div class="mark"><img class="full" src="/brand/book.png" alt=""><img class="full ink" src="/brand/ink-dinak.png" alt=""><img class="pen" src="/brand/pen.png" alt=""></div><div class="word">دينك</div><div class="tag">اعرف دينك بالتفصيل</div></div>
+<div id="app"><p class="error">...</p></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h3 style="margin-top:0">هناك خطأ؟ أبلغ التاجر</h3>
+    <p id="dlgEntry" style="color:#6b7280;font-size:14px"></p>
+    <textarea id="msg" placeholder="اكتب ما هو الخطأ" maxlength="500"></textarea>
+    <div class="row">
+      <button value="cancel" type="submit">إلغاء</button>
+      <button class="primary" id="send" type="button">إرسال</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const token = location.pathname.split('/').pop();
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  let currency = 'MRO';
+  const fmt = (mro) => currency === 'MRU'
+    ? (mro / 10).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' أوقية جديدة'
+    : mro.toLocaleString('fr-FR') + ' أوقية';
+  let selectedEntry = null;
+
+  function openReport(entry) {
+    selectedEntry = entry ? entry._id : null;
+    document.getElementById('dlgEntry').textContent = entry ? `${entry.description || 'تسديد'} — ${fmt(entry.amount)}` : '';
+    document.getElementById('msg').value = '';
+    document.getElementById('dlg').showModal();
+  }
+
+  document.getElementById('send').onclick = async () => {
+    const message = document.getElementById('msg').value.trim();
+    if (!message) return;
+    const r = await fetch(`/api/portal/${token}/dispute`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ message, entryId: selectedEntry }) });
+    document.getElementById('dlg').close();
+    alert(r.ok ? 'وصل بلاغك إلى التاجر' : 'لم يُرسل، حاول لاحقاً');
+  };
+
+  const started = Date.now();
+  const hideSplash = () => setTimeout(() => document.getElementById('splash').classList.add('hide'), Math.max(0, 2600 - (Date.now() - started)));
+  (async () => {
+    const r = await fetch(`/api/portal/${token}`);
+    hideSplash();
+    if (!r.ok) { document.getElementById('app').innerHTML = '<p class="error">الرابط غير صحيح</p>'; return; }
+    const d = await r.json();
+    currency = d.currency;
+    const items = d.entries.map((e, i) => {
+      const date = new Date(e.occurredAt).toLocaleString('ar', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+      const pay = e.type === 'payment';
+      return `<li class="${pay ? 'pay' : ''}" data-i="${i}">
+        <div><div class="desc">${pay ? 'تسديد' : esc(e.description)}</div><div class="date">${esc(date)}</div></div>
+        <div class="amt">${pay ? '−' : '+'}${fmt(e.amount)}<div class="after">الباقي ${fmt(e.balanceAfter)}</div></div>
+      </li>`;
+    }).join('');
+    document.getElementById('app').innerHTML = `
+      <header><div class="brand"><img src="/icon-192.png" alt=""><span>دينك</span></div><div class="shop">${esc(d.shopName || 'الدكان')}</div><div class="name">${esc(d.name)}</div></header>
+      <div class="balance"><div class="label">عليك الآن</div><div class="value">${fmt(d.balance)}</div>
+        ${d.dueDay ? `<div class="due">موعد الدفع: يوم ${d.dueDay} من كل شهر</div>` : ''}</div>
+      <h2>التفاصيل (اضغط على سطر للإبلاغ عن خطأ فيه)</h2>
+      <ul>${items || '<li>لا توجد قيود</li>'}</ul>
+      <button class="report" id="reportAll">هناك خطأ؟ أبلغ التاجر</button>`;
+    document.getElementById('reportAll').onclick = () => openReport(null);
+    document.querySelectorAll('li[data-i]').forEach((li) => li.onclick = () => openReport(d.entries[li.dataset.i]));
+  })();
+</script>
+</body>
+</html>
